@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SocialMaster OMNI v16</title>
+    <style>
+        :root { 
+            --primary: #0f172a; --accent: #00f2ff; --neon: #bc13fe; --gold: #ffd700;
+            --bg: #020617; --card: rgba(255, 255, 255, 0.08); --text: #f8fafc;
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding-bottom: 90px; overflow-x: hidden; }
+        
+        .glass { background: var(--card); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 20px; }
+        
+        /* GERENCIAMENTO DE TELAS */
+        .screen { display: none; width: 100%; min-height: 100vh; padding: 15px; max-width: 500px; margin: auto; }
+        .active { display: block !important; animation: slideIn 0.3s ease-out; }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* HEADER & STATUS */
+        header { display: flex; justify-content: space-between; align-items: center; padding: 15px 0; position: sticky; top: 0; z-index: 100; background: var(--bg); }
+        .coins { background: rgba(255, 215, 0, 0.1); border: 1px solid var(--gold); color: var(--gold); padding: 4px 12px; border-radius: 20px; font-weight: bold; font-size: 14px; }
+
+        /* STORIES (FIXED) */
+        .stories-wrapper { display: flex; gap: 12px; overflow-x: auto; padding: 10px 0; scrollbar-width: none; }
+        .stories-wrapper::-webkit-scrollbar { display: none; }
+        .st-ring { min-width: 70px; height: 70px; border-radius: 50%; padding: 3px; background: linear-gradient(45deg, var(--accent), var(--neon)); position: relative; cursor: pointer; }
+        .st-ring img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 2px solid var(--bg); }
+        .add-icon { position: absolute; bottom: 0; right: 0; background: var(--accent); color: #000; border-radius: 50%; width: 20px; height: 20px; border: 2px solid var(--bg); font-weight: bold; font-size: 14px; text-align: center; }
+
+        /* FEED CARDS */
+        .post { margin-bottom: 20px; overflow: hidden; border: 1px solid rgba(255,255,255,0.05); }
+        .post-user { padding: 12px; display: flex; align-items: center; gap: 10px; }
+        .post-user img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--accent); }
+        .post-content { padding: 0 15px 15px 15px; font-size: 15px; }
+        .media-box { width: 100%; background: #000; display: block; }
+        .media-box img, .media-box video { width: 100%; max-height: 450px; display: block; object-fit: contain; }
+
+        /* INPUTS & BUTTONS */
+        .btn { background: linear-gradient(45deg, var(--accent), var(--neon)); color: white; border: none; padding: 12px; border-radius: 12px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .btn:active { transform: scale(0.98); }
+        input, textarea { width: 100%; padding: 12px; margin: 8px 0; border-radius: 10px; border: 1px solid #1e293b; background: rgba(0,0,0,0.3); color: #fff; font-size: 16px; }
+
+        /* CHAT BUBBLES */
+        #chat-flow { height: 60vh; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+        .bubble { padding: 10px 14px; border-radius: 18px; max-width: 80%; font-size: 14px; word-wrap: break-word; }
+        .bubble.me { align-self: flex-end; background: var(--accent); color: #000; border-bottom-right-radius: 2px; }
+        .bubble.they { align-self: flex-start; background: #1e293b; color: #fff; border-bottom-left-radius: 2px; }
+
+        /* NAV BAR */
+        nav { position: fixed; bottom: 0; width: 100%; background: rgba(2,6,23,0.95); display: flex; justify-content: space-around; padding: 15px; border-top: 1px solid rgba(0,242,255,0.2); z-index: 1000; backdrop-filter: blur(10px); }
+        .n-icon { font-size: 24px; opacity: 0.4; cursor: pointer; }
+        .n-icon.active { opacity: 1; color: var(--accent); transform: translateY(-3px); }
+
+        .hidden { display: none !important; }
+        .v-selo { color: var(--accent); font-size: 12px; }
+    </style>
+</head>
+<body>
+
+<div id="screen-auth" class="screen active">
+    <div style="text-align: center; padding-top: 60px;">
+        <h1 style="font-size: 42px; background: linear-gradient(45deg, #00f2ff, #bc13fe); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin: 0;">TITAN</h1>
+        <p style="color: gray; letter-spacing: 4px; margin-bottom: 40px;">PRODUCTION v16</p>
+        <div class="glass" style="padding: 25px;">
+            <input type="text" id="log-u" placeholder="USUÁRIO">
+            <input type="password" id="log-p" placeholder="SENHA">
+            <button class="btn" style="width: 100%; margin-top: 10px;" onclick="authLogin()">ENTRAR NO SISTEMA</button>
+            <p onclick="toggleReg()" style="margin-top: 20px; font-size: 14px; color: var(--accent); cursor: pointer;">Registrar nova conta</p>
+            <div id="reg-box" class="hidden">
+                <input type="text" id="reg-n" placeholder="NOME EXIBIÇÃO">
+                <button class="btn" style="width: 100%; background: var(--neon);" onclick="authReg()">CRIAR AGORA</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="screen-app" class="screen">
+    <header>
+        <div>
+            <b style="font-size: 20px;">OMNI<span style="color: var(--accent)">OS</span></b>
+            <div id="ui-coins" class="coins">🪙 0</div>
+        </div>
+        <div style="display:flex; gap:15px; font-size: 22px;">
+            <span onclick="setTab('market')">🛒</span>
+            <span onclick="setTab('config')">⚙️</span>
+        </div>
+    </header>
+
+    <div id="tab-feed">
+        <div class="stories-wrapper" id="draw-stories"></div>
+        
+        <div class="glass" style="padding: 15px; margin-bottom: 20px;">
+            <textarea id="post-txt" placeholder="No que você está pensando?" style="height: 60px; resize: none;"></textarea>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <label class="btn" style="padding: 8px 15px; font-size: 13px; background: #1e293b;">
+                    📁 MÍDIA <input type="file" id="post-file" class="hidden" accept="image/*,video/*">
+                </label>
+                <button class="btn" style="width: 100px;" onclick="handlePost()">POSTAR</button>
+            </div>
+            <div id="pre-view" style="font-size: 11px; color: var(--accent); margin-top: 5px;"></div>
+        </div>
+
+        <div id="feed-list"></div>
+    </div>
+
+    <div id="tab-chats" class="hidden">
+        <h3>Conversas</h3>
+        <div id="chat-list-draw"></div>
+    </div>
+
+    <div id="tab-room" class="hidden">
+        <div class="glass" style="height: 82vh; display:flex; flex-direction:column;">
+            <div id="room-head" style="padding:15px; border-bottom:1px solid #333; display:flex; align-items:center; gap:10px;"></div>
+            <div id="chat-flow"></div>
+            <div style="padding:15px; display:flex; gap:10px;">
+                <input type="text" id="msg-input" style="margin:0" placeholder="Mensagem...">
+                <button class="btn" style="width: 50px;" onclick="handleSend()">></button>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-market" class="hidden">
+        <h3>Omni Store 💎</h3>
+        <div class="glass" style="padding:15px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center;">
+            <span>Selo Verificado 💎</span>
+            <button class="btn" onclick="shop('v', 500)">500</button>
+        </div>
+        <div class="glass" style="padding:15px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center;">
+            <span>Pack Seguidores 🚀</span>
+            <button class="btn" onclick="shop('s', 300)">300</button>
+        </div>
+    </div>
+
+    <div id="tab-perfil" class="hidden">
+        <div id="perfil-draw" style="text-align: center; padding: 20px;"></div>
+    </div>
+
+    <div id="tab-config" class="hidden">
+        <div class="glass" style="padding:20px;">
+            <h3>Sistema</h3>
+            <p>ID Usuário: <b id="cfg-user"></b></p>
+            <button class="btn" style="background:red; width:100%" onclick="location.reload()">SAIR</button>
+        </div>
+    </div>
+
+    <nav>
+        <span class="n-icon active" id="ni-feed" onclick="setTab('feed')">🏠</span>
+        <span class="n-icon" id="ni-chats" onclick="setTab('chats')">💬</span>
+        <span class="n-icon" id="ni-perfil" onclick="setTab('perfil-me')">👤</span>
+    </nav>
+</div>
+
+<div id="st-modal" class="hidden" style="position:fixed; inset:0; background:#000; z-index:5000; display:flex; align-items:center; justify-content:center;">
+    <span onclick="this.parentElement.classList.add('hidden')" style="position:absolute; top:20px; right:25px; font-size:40px; color:#fff;">&times;</span>
+    <img id="st-full-img" style="max-width:100%; max-height:90vh; object-fit:contain;">
+</div>
+
+<script>
+    // BANCO DE DADOS (Persistência Otimizada)
+    let db = JSON.parse(localStorage.getItem('omni_v16')) || {
+        users: {
+            "adm": { n: "ADMIN TITAN", p: "123", b: "Controlador do Omni", f: "https://i.pinimg.com/736x/8b/16/7a/8b167af653c2399dd93b952a48740620.jpg", seg: 9999, sig: 1, l: 5000, v: true, coins: 5000 },
+            "ney7": { n: "Neymar Jr", p: "123", b: "O pai tá on!", f: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR6v63_mZun-oXk_A_f_08nU5YVre9C-6z2Lg&s", seg: 1000, sig: 50, l: 3000, v: true, coins: 100 }
+        },
+        posts: [], msgs: [], stories: []
+    };
+
+    let me = null; let talkingTo = null;
+
+    function save() { 
+        try {
+            localStorage.setItem('omni_v16', JSON.stringify(db));
+        } catch(e) {
+            alert("Memória cheia! Apague posts antigos.");
+            console.error("Storage full");
+        }
+    }
+
+    // AUTH
+    function authLogin() {
+        const u = document.getElementById('log-u').value.toLowerCase().trim();
+        const p = document.getElementById('log-p').value;
+        if(db.users[u] && db.users[u].p === p) {
+            me = u;
+            document.getElementById('screen-auth').classList.remove('active');
+            document.getElementById('screen-app').classList.add('active');
+            init();
+        } else alert("Dados Inválidos");
+    }
+
+    function authReg() {
+        const u = document.getElementById('log-u').value.toLowerCase().trim();
+        const n = document.getElementById('reg-n').value;
+        const p = document.getElementById('log-p').value;
+        if(!u || !n || !p) return alert("Preencha tudo");
+        db.users[u] = { n, p, b: "Bio padrão", f: "https://www.w3schools.com/howto/img_avatar.png", seg: 0, sig: 0, l: 0, v: false, coins: 100 };
+        save(); alert("Conta Criada!");
+    }
+
+    function toggleReg() { document.getElementById('reg-box').classList.toggle('hidden'); }
+
+    // APP LOGIC
+    function init() { setTab('feed'); updateUI(); renderFeed(); renderStories(); }
+    
+    function updateUI() {
+        document.getElementById('ui-coins').innerText = "🪙 " + db.users[me].coins;
+        document.getElementById('cfg-user').innerText = me;
+    }
+
+    function setTab(name) {
+        if(name === 'perfil-me') return drawPerfil(me);
+        document.querySelectorAll('.screen > div').forEach(d => { if(d.id.startsWith('tab-')) d.classList.add('hidden'); });
+        document.querySelectorAll('.n-icon').forEach(i => i.classList.remove('active'));
+        document.getElementById('tab-'+name).classList.remove('hidden');
+        if(document.getElementById('ni-'+name)) document.getElementById('ni-'+name).classList.add('active');
+        if(name === 'chats') drawChatList();
+    }
+
+    // MÍDIA & POST (FIXED)
+    document.getElementById('post-file').onchange = function() {
+        document.getElementById('pre-view').innerText = "Arquivo selecionado: " + this.files[0].name;
+    };
+
+    function handlePost() {
+        const txt = document.getElementById('post-txt').value;
+        const file = document.getElementById('post-file').files[0];
+        if(!txt && !file) return;
+
+        if(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                db.posts.unshift({ id: Date.now(), autor: me, txt, media: e.target.result, type: file.type, likes: 0 });
+                db.users[me].coins += 20;
+                save(); renderFeed(); updateUI();
+                resetPost();
+            };
+            reader.readAsDataURL(file);
+        } else {
+            db.posts.unshift({ id: Date.now(), autor: me, txt, media: null, type: null, likes: 0 });
+            db.users[me].coins += 10;
+            save(); renderFeed(); updateUI();
+            resetPost();
+        }
+    }
+
+    function resetPost() {
+        document.getElementById('post-txt').value = "";
+        document.getElementById('post-file').value = "";
+        document.getElementById('pre-view').innerText = "";
+    }
+
+    function renderFeed() {
+        const box = document.getElementById('feed-list'); box.innerHTML = "";
+        db.posts.forEach(p => {
+            const u = db.users[p.autor] || { n: "Ex-User", f: "" };
+            let mediaHtml = "";
+            if(p.media) {
+                mediaHtml = p.type.includes('video') 
+                    ? `<div class="media-box"><video src="${p.media}" controls></video></div>`
+                    : `<div class="media-box"><img src="${p.media}"></div>`;
+            }
+
+            box.innerHTML += `
+                <div class="glass post">
+                    <div class="post-user" onclick="drawPerfil('${p.autor}')">
+                        <img src="${u.f}">
+                        <b>${u.n} ${u.v ? '<span class="v-selo">✔️</span>' : ''}</b>
+                    </div>
+                    <div class="post-content">${p.txt}</div>
+                    ${mediaHtml}
+                    <div style="padding:15px; display:flex; gap:20px; font-size:20px;">
+                        <span onclick="like(${p.id})">❤️ ${p.likes}</span>
+                        <span onclick="openChat('${p.autor}')">💬</span>
+                    </div>
+                </div>`;
+        });
+    }
+
+    function like(id) {
+        const p = db.posts.find(x => x.id === id);
+        if(p) { p.likes++; db.users[p.autor].l++; save(); renderFeed(); }
+    }
+
+    // STORIES (FIXED)
+    function renderStories() {
+        const box = document.getElementById('draw-stories'); box.innerHTML = "";
+        // Botão Add
+        box.innerHTML = `<div class="st-ring" onclick="document.getElementById('st-file').click()">
+            <img src="${db.users[me].f}"><div class="add-icon">+</div>
+            <input type="file" id="st-file" class="hidden" onchange="uploadStory(this)">
+        </div>`;
+        db.stories.forEach((s, i) => {
+            box.innerHTML += `<div class="st-ring" onclick="viewStory(${i})"><img src="${db.users[s.autor].f}"></div>`;
+        });
+    }
+
+    function uploadStory(input) {
+        if(!input.files[0]) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            db.stories.unshift({ autor: me, img: e.target.result });
+            save(); renderStories();
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+
+    function viewStory(i) {
+        document.getElementById('st-modal').classList.remove('hidden');
+        document.getElementById('st-full-img').src = db.stories[i].img;
+    }
+
+    // CHAT SYSTEM (FIXED)
+    function drawChatList() {
+        const box = document.getElementById('chat-list-draw'); box.innerHTML = "";
+        Object.keys(db.users).forEach(u => {
+            if(u === me) return;
+            box.innerHTML += `
+                <div class="glass" style="padding:15px; margin-bottom:10px; display:flex; align-items:center; gap:12px;" onclick="openChat('${u}')">
+                    <img src="${db.users[u].f}" style="width:45px; height:45px; border-radius:50%">
+                    <b>${db.users[u].n}</b>
+                </div>`;
+        });
+    }
+
+    function openChat(u) {
+        talkingTo = u; setTab('room');
+        document.getElementById('room-head').innerHTML = `<img src="${db.users[u].f}" style="width:35px; border-radius:50%"> <b>${db.users[u].n}</b>`;
+        renderMsgs();
+    }
+
+    function handleSend() {
+        const txt = document.getElementById('msg-input').value;
+        if(!txt) return;
+        db.msgs.push({ de: me, para: talkingTo, txt });
+        save(); document.getElementById('msg-input').value = ""; renderMsgs();
+    }
+
+    function renderMsgs() {
+        const box = document.getElementById('chat-flow'); box.innerHTML = "";
+        db.msgs.forEach(m => {
+            if((m.de === me && m.para === talkingTo) || (m.de === talkingTo && m.para === me)) {
+                box.innerHTML += `<div class="bubble ${m.de === me ? 'me' : 'they'}">${m.txt}</div>`;
+            }
+        });
+        box.scrollTop = box.scrollHeight;
+    }
+
+    // PERFIL & LOJA
+    function drawPerfil(u) {
+        const user = db.users[u]; setTab('perfil');
+        document.getElementById('perfil-draw').innerHTML = `
+            <img src="${user.f}" style="width:110px; height:110px; border-radius:50%; border:3px solid var(--accent); object-fit:cover">
+            <h2>${user.n} ${user.v ? '✔️' : ''}</h2>
+            <div style="display:flex; justify-content:space-around; margin:20px 0">
+                <div><b>${user.seg}</b><br>Seguidores</div>
+                <div><b>${user.l}</b><br>Likes</div>
+            </div>
+            <p class="glass" style="padding:15px">${user.b}</p>
+            ${u === me ? `<input type="file" onchange="changePic(this)" class="btn" style="background:#1e293b">` : `<button class="btn" onclick="openChat('${u}')">MENSAGEM</button>`}
+        `;
+    }
+
+    function changePic(input) {
+        const reader = new FileReader();
+        reader.onload = (e) => { db.users[me].f = e.target.result; save(); drawPerfil(me); };
+        reader.readAsDataURL(input.files[0]);
+    }
+
+    function shop(tipo, preco) {
+        if(db.users[me].coins >= preco) {
+            db.users[me].coins -= preco;
+            if(tipo === 'v') db.users[me].v = true;
+            if(tipo === 's') db.users[me].seg += 1000;
+            save(); updateUI(); alert("Sucesso!");
+        } else alert("Saldo insuficiente");
+    }
+</script>
+</body>
+</html>
